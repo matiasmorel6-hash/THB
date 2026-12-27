@@ -1,9 +1,10 @@
-// Contenu détaillé d'une séance : course (allures), force (séries), WOD (CrossFit) + programme ATHX 2027.
+// Contenu détaillé d'une séance : course, ergo, force, CrossFit. Un bloc = {t, rows, ...réglages}.
 const Blocks = (() => {
+  const $ = i => document.getElementById(i), flat = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), p2 = n => String(n).padStart(2, '0');
   const num = s => { const x = parseFloat(String(s ?? '').replace(',', '.')); return x > 0 ? x : undefined; };
   const nf = (n, d = 1) => n.toLocaleString('fr-FR', { maximumFractionDigits: d });
-  // "3:45", "3'45", "1h02", "45s", "90" ; un nombre seul compte en `bare` secondes
+  // "3:45", "3'45", "1h02", "45s" ; un nombre seul compte en `bare` secondes
   const sec = (s, bare = 60) => {
     s = String(s ?? '').trim().toLowerCase().replace(/[’′]/g, "'").replace(/[”″]|''/g, '"'); if (!s) return undefined;
     let m;
@@ -17,79 +18,111 @@ const Blocks = (() => {
   const meters = d => d >= 1000 && d % 100 === 0 ? nf(d / 1000) + ' km' : nf(d, 0) + ' m';
   const rm = (kg, reps) => reps === 1 ? kg : kg * (1 + reps / 30); // Epley
 
-  const EX = ['Shoulder to overhead', 'Back squat', 'Deadlift', 'Front squat', 'Strict press', 'Push press', 'Push jerk', 'Split jerk', 'Bench press', 'Dumbbell bench press', 'Clean', 'Power clean', 'Clean and jerk', 'Snatch', 'Power snatch', 'Thruster', 'Overhead squat', 'Romanian deadlift', 'Bulgarian split squat', 'Hip thrust', 'Strict pull-up', 'Weighted pull-up', 'Dips', 'Barbell row',
-    'RowErg', 'SkiErg', 'BikeErg', 'Assault bike', 'Run', 'Dumbbell ground to overhead', 'Sandbag squat', 'Sandbag carry', 'Burpee over soft bench', 'Burpee', 'Burpee box jump over', 'Wall ball', 'Box jump', 'Kettlebell swing', 'Pull-up', 'Chest to bar', 'Toes to bar', 'Bar muscle-up', 'Ring muscle-up', 'Handstand push-up', 'Push-up', 'Double under', 'Walking lunge', 'Farmer carry', 'Sled push', 'Sled pull', 'Rope climb', 'Sit-up', 'Plank'];
-  const FMT = { fortime: 'For Time', amrap: 'AMRAP', emom: 'EMOM', tabata: 'Tabata', libre: 'Libre' }, UNIT = { reps: 'reps', cal: 'cal', m: 'm', s: 'sec' };
-  const NAME = { run: 'Allures', force: 'Force', wod: 'CrossFit' }, NEW = { run: { n: 1 }, force: { sets: 1 }, wod: { u: 'reps' } };
+  const RUN = { easy: 'Easy run', piste: 'Piste', long: 'Sortie longue', seuil: 'Seuil / tempo', trail: 'Trail' };
+  const ERGO = ['RowErg (rameur)', 'SkiErg', 'BikeErg', 'Assault bike', 'Echo bike'];
+  // Formats de WOD : nom, explication, réglages utiles, forme du score
+  const FMT = {
+    fortime: ['For Time', 'Finir le plus vite possible', ['cap'], 'Temps'], rft: ['Rounds for time', 'Plusieurs tours, le plus vite possible', ['n', 'cap'], 'Temps'], amrap: ['AMRAP', 'Le plus de tours en temps limité', ['cap'], 'Tours + reps'],
+    emom: ['EMOM', 'Un travail au début de chaque minute', ['cap'], 'Tours tenus'], exmom: ['E2MOM, E3MOM...', 'Un travail toutes les 2, 3 min ou plus', ['ev', 'cap'], 'Tours tenus'], tabata: ['Tabata', '20 s d’effort, 10 s de repos', ['n', 'wk', 'rs'], 'Reps'],
+    interval: ['Intervalles', 'Effort et repos au choix', ['n', 'wk', 'rs'], 'Reps ou temps'], ladder: ['Ladder', '21-15-9, montée ou descente', ['sch', 'cap'], 'Temps ou reps'], chipper: ['Chipper', 'Une longue liste, une seule fois', ['cap'], 'Temps'],
+    deathby: ['Death by', 'Une rep de plus chaque minute', [], 'Minutes tenues'], libre: ['Sans chrono', 'Technique, skill, qualité', ['n'], 'Résultat']
+  };
+  const PARAM = { n: 'Tours', cap: 'Temps (min)', ev: 'Toutes les', wk: 'Effort', rs: 'Repos', sch: 'Reps' }, PH = { ev: '2:00', wk: '0:20', rs: '0:10', sch: '21-15-9' }, DEF = { tabata: { n: 8, wk: 20, rs: 10 }, exmom: { ev: 120 } };
+  const UNIT = { reps: 'reps', cal: 'cal', m: 'm', s: 'sec' }, NAME = { run: 'Course', ergo: 'Ergo', force: 'Force', wod: 'CrossFit' };
+  const fresh = (t, sub) => t === 'run' ? { t, k: sub || 'easy', rows: [{ n: 1 }] } : t === 'ergo' ? { t, rows: [{ x: sub || ERGO[0], n: 1 }] } : t === 'force' ? { t, rows: [{ sets: 1 }] } : { t, f: sub || 'fortime', ...DEF[sub], rows: [{ u: 'reps' }] };
 
-  const cell = (f, l, v, x = '', c = '') => `<label class="${c}"><span>${l}</span><input data-f="${f}" value="${esc(v)}" ${x}></label>`;
   const dec = v => v === undefined ? '' : String(v).replace('.', ',');
-  const row = (t, r) => `<div class="brow ${t}">${t === 'run' ? cell('n', 'Fois', r.n, 'inputmode="numeric"') + cell('d', 'Distance (m)', r.d, 'inputmode="numeric" placeholder="400"') + cell('s', 'ou durée', r.s ? mmss(r.s) : '', 'placeholder="1:30"') + cell('p', 'Allure /km', r.p ? mmss(r.p) : '', 'placeholder="3:45"') + cell('r', 'Récup', r.r ? mmss(r.r) : '', 'placeholder="1:00"')
-    : t === 'force' ? cell('x', 'Exercice', r.x, 'list="exl"', 'wide') + cell('sets', 'Séries', r.sets, 'inputmode="numeric"') + cell('reps', 'Reps', r.reps, 'inputmode="numeric"') + cell('kg', 'Kg', dec(r.kg), 'inputmode="decimal"') + cell('rpe', 'RPE', dec(r.rpe), 'inputmode="decimal"')
-    : cell('x', 'Mouvement', r.x, 'list="exl"', 'wide') + cell('q', 'Quantité', r.q, 'inputmode="numeric"') + `<label><span>Unité</span><select data-f="u">${Object.entries(UNIT).map(([k, l]) => `<option value="${k}" ${r.u === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>` + cell('kg', 'Kg', dec(r.kg), 'inputmode="decimal"')}<button type="button" data-b="rm" aria-label="Retirer cette ligne">×</button></div>`;
-  const block = b => `<div class="blk" data-t="${b.t}"><div class="bh"><b>${NAME[b.t]}</b><button type="button" data-b="del">Retirer le bloc</button></div>
-    ${b.t === 'wod' ? `<div class="brow head"><label><span>Format</span><select data-h="f">${Object.entries(FMT).map(([k, l]) => `<option value="${k}" ${b.f === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label><label><span>Tours</span><input data-h="n" value="${esc(b.n)}" inputmode="numeric"></label><label><span>Temps (min)</span><input data-h="cap" value="${esc(b.cap)}" inputmode="numeric"></label><label><span>Score</span><input data-h="score" value="${esc(b.score)}" placeholder="12:34 ou 5 tours + 8"></label></div>` : ''}
-    <div class="rows">${b.rows.map(r => row(b.t, r)).join('')}</div><button type="button" data-b="add">${b.t === 'run' ? 'Ajouter une allure' : b.t === 'force' ? 'Ajouter une série' : 'Ajouter un mouvement'}</button><p class="calc"></p></div>`;
-  const line = (t, r) => { // null si la ligne est vide
-    if (t === 'run') { const d = r.d || (r.s && r.p ? r.s / r.p * 1000 : 0), s = r.s || (r.d && r.p ? r.d / 1000 * r.p : 0), p = r.p || (r.d && r.s ? r.s / r.d * 1000 : 0); return d || s ? { n: r.n || 1, d, s, p, r: r.r } : null; }
+  const cell = (f, l, v, x = '', c = '') => `<label class="${c}"><span>${l}</span><input data-f="${f}" value="${esc(v)}" ${x}></label>`;
+  const I = 'inputmode="numeric"', D = 'inputmode="decimal"', T = v => v ? mmss(v) : '';
+  const exo = r => `<label class="wide"><span>Exercice</span><input data-f="x" class="xo" value="${esc(r.x)}" readonly placeholder="Choisir un exercice" aria-haspopup="dialog"></label>`;
+  const rmb = '<button type="button" data-b="rm" aria-label="Retirer cette ligne">×</button>';
+  const row = (b, r) => {
+    const t = b.t, simple = t === 'run' && b.k && b.k !== 'piste' && b.k !== 'seuil';
+    return `<div class="brow ${simple ? 'easy' : t}">${simple ? cell('km', 'Distance (km)', r.d ? dec(r.d / 1000) : '', D + ' placeholder="8"') + cell('s', 'Durée', T(r.s), 'placeholder="45:00"') + cell('p', 'ou allure /km', T(r.p), 'placeholder="5:30"')
+      : t === 'run' ? cell('n', 'Fois', r.n, I) + cell('d', 'Distance (m)', r.d, I + ' placeholder="400"') + cell('s', 'Temps', T(r.s), 'placeholder="1:30"') + cell('p', 'ou allure /km', T(r.p), 'placeholder="3:45"') + cell('r', 'Récup', T(r.r), 'placeholder="1:00"')
+      : t === 'ergo' ? `<label class="wide"><span>Machine</span><select data-f="x">${[...new Set([...ERGO, r.x])].filter(Boolean).map(x => `<option ${x === r.x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label>` + cell('n', 'Fois', r.n, I) + cell('d', 'Distance (m)', r.d, I + ' placeholder="500"') + cell('s', 'Temps', T(r.s), 'placeholder="1:50"') + cell('p', 'Allure /500 m', T(r.p), 'placeholder="1:50"') + cell('cal', 'Calories', r.cal, I) + cell('w', 'Watts', r.w, I) + cell('r', 'Récup', T(r.r), 'placeholder="1:00"')
+      : t === 'force' ? exo(r) + cell('sets', 'Séries', r.sets, I) + cell('reps', 'Reps', r.reps, I) + cell('kg', 'Kg', dec(r.kg), D) + cell('rpe', 'RPE', dec(r.rpe), D) + rmb + cell('note', 'Note', r.note, 'placeholder="Tempo, sensations, réglage"', 'wide')
+      : exo(r) + cell('q', 'Quantité', r.q, I) + `<label><span>Unité</span><select data-f="u">${Object.entries(UNIT).map(([k, l]) => `<option value="${k}" ${r.u === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>` + cell('kg', 'Kg', dec(r.kg), D)}${t === 'force' || simple ? '' : rmb}</div>`;
+  };
+  const params = b => { const P = FMT[b.f]?.[2] || ['n', 'cap']; return P.map(k => `<label><span>${PARAM[k]}</span><input data-h="${k}" value="${esc(['ev', 'wk', 'rs'].includes(k) ? T(b[k]) : b[k])}" ${k === 'sch' ? '' : k === 'n' || k === 'cap' ? I : ''} placeholder="${PH[k] || ''}"></label>`).join('') + `<label><span>Niveau</span><select data-h="rx"><option value="">Non précisé</option>${['Rx', 'Scaled'].map(x => `<option ${b.rx === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label><label><span>Score : ${FMT[b.f]?.[3].toLowerCase()}</span><input data-h="score" value="${esc(b.score)}"></label>`; };
+  const block = b => `<div class="blk" data-t="${b.t}" data-k="${b.k || ''}"><div class="bh"><b>${NAME[b.t]}${b.k ? ' : ' + RUN[b.k] : ''}</b><button type="button" data-b="del">Retirer</button></div>
+    ${b.t === 'wod' ? `<div class="brow head"><label class="wide"><span>Format</span><select data-h="f">${Object.entries(FMT).map(([k, l]) => `<option value="${k}" ${b.f === k ? 'selected' : ''}>${l[0]}</option>`).join('')}</select></label><div class="prm">${params(b)}</div><label class="wide"><span>WOD connu (charges Rx hommes)</span><select data-w><option value="">Choisir pour remplir</option>${Object.keys(WODS).map(k => `<option>${k}</option>`).join('')}</select></label></div>` : ''}
+    <div class="rows">${b.rows.map(r => row(b, r)).join('')}</div>
+    <div class="acts">${b.t === 'force' ? '<button type="button" data-b="same">+ Série</button><button type="button" data-b="addx">+ Exercice</button>' : b.t === 'wod' ? '<button type="button" data-b="addx">+ Mouvement</button>' : `<button type="button" data-b="add">+ ${b.t === 'ergo' || b.k === 'piste' || b.k === 'seuil' ? 'Intervalle' : 'Portion'}</button>`}</div><p class="calc"></p></div>`;
+
+  const per = r => /^BikeErg/.test(r.x || '') ? 1000 : 500;
+  const line = (t, r) => { // null si la ligne est vide ; complète distance, temps ou allure à partir des deux autres
+    if (t === 'run' || t === 'ergo') { const u = t === 'run' ? 1000 : 500, d = r.d || (r.s && r.p ? r.s / r.p * u : 0), s = r.s || (r.d && r.p ? r.d / u * r.p : 0), p = r.p || (r.d && r.s ? r.s / r.d * u : 0); return d || s || r.cal ? { n: r.n || 1, d, s, p, r: r.r } : null; }
     return r.x ? r : null;
   };
-  function read(root) {
-    return [...root.querySelectorAll('.blk')].map(b => {
-      const t = b.dataset.t, h = k => b.querySelector(`[data-h=${k}]`)?.value;
-      const rows = [...b.querySelectorAll('.rows .brow')].map(w => { const v = {}; w.querySelectorAll('[data-f]').forEach(i => { const f = i.dataset.f, x = f === 'x' || f === 'u' ? i.value.trim() : f === 's' ? sec(i.value) : f === 'p' ? sec(i.value) : f === 'r' ? sec(i.value, 1) : num(i.value); if (x) v[f] = x; }); return v; }).filter(r => line(t, r));
-      return t === 'wod' ? { t, f: h('f'), n: num(h('n')) || '', cap: num(h('cap')) || '', score: h('score').trim(), rows } : { t, rows };
-    }).filter(b => b.rows.length || b.score);
+  const F = { x: v => v, u: v => v, note: v => v.trim(), s: v => sec(v), p: v => sec(v), r: v => sec(v, 1), km: v => num(v) && Math.round(num(v) * 1000) };
+  function readOne(b, keep) {
+    const t = b.dataset.t, o = { t }, rows = [...b.querySelectorAll('.rows .brow')].map(w => { const v = {}; w.querySelectorAll('[data-f]').forEach(i => { const f = i.dataset.f, x = (F[f] || num)(i.value); if (x) v[f === 'km' ? 'd' : f] = x; }); return v; });
+    if (b.dataset.k) o.k = b.dataset.k;
+    b.querySelectorAll('[data-h]').forEach(i => { const k = i.dataset.h, v = ['ev', 'wk', 'rs'].includes(k) ? sec(i.value) : k === 'n' || k === 'cap' ? num(i.value) : i.value.trim(); if (v) o[k] = v; });
+    return { ...o, rows: keep ? rows : rows.filter(r => line(t, r)) };
   }
-  const sum = (b, f) => b.rows.reduce((a, r) => a + f(r), 0);
-  const dist = bs => Math.round((bs || []).filter(b => b.t === 'run').reduce((a, b) => a + sum(b, r => { const l = line('run', r); return l ? l.n * l.d : 0; }), 0));
+  const read = (root, keep) => [...root.querySelectorAll('.blk')].map(b => readOne(b, keep)).filter(b => keep || b.rows.length || b.score);
+  const total = (bs, f) => Math.round((bs || []).reduce((a, b) => a + (b.t === 'run' || b.t === 'ergo' ? b.rows.reduce((x, r) => { const l = line(b.t, r); return x + (l ? f(l) : 0); }, 0) : 0), 0));
+  const dist = bs => total(bs, l => l.n * l.d);
+  const time = bs => { const t = total(bs, l => l.n * l.s + (l.r || 0) * (l.n > 1 ? l.n - 1 : 0)); return t + (bs || []).filter(b => b.t === 'wod').reduce((a, b) => a + (b.cap ? b.cap * 60 : b.n && b.wk ? b.n * (b.wk + (b.rs || 0)) : 0), 0); };
   const text = (t, r) => {
-    if (t === 'run') { const l = line(t, r); return `${l.n > 1 ? l.n + ' x ' : ''}${r.d ? meters(r.d) : mmss(l.s)}${l.p ? ` à ${mmss(l.p)}/km` : ''}${l.r ? `, récup ${mmss(l.r)}` : ''}`; }
-    if (t === 'force') return `${r.x}${r.reps ? ` ${r.sets || 1} x ${r.reps}` : ''}${r.kg ? ` à ${nf(r.kg)} kg` : ''}`;
-    return `${r.q ? `${nf(r.q, 0)} ${r.u === 'reps' ? '' : UNIT[r.u] + ' '}` : ''}${r.x}${r.kg ? ` à ${nf(r.kg)} kg` : ''}`;
+    const note = r.note ? ` (${r.note})` : '';
+    if (t === 'run' || t === 'ergo') { const l = line(t, r); return `${t === 'ergo' ? r.x + ' ' : ''}${l.n > 1 ? l.n + ' x ' : ''}${r.d ? meters(r.d) : l.s ? mmss(l.s) : ''}${r.d && r.s && !r.p ? ` en ${mmss(r.s)}` : ''}${r.p ? ` à ${mmss(r.p)}/${t === 'run' ? 'km' : '500 m'}` : ''}${r.cal ? ` ${nf(r.cal, 0)} cal` : ''}${r.w ? ` ${nf(r.w, 0)} W` : ''}${l.r ? `, récup ${mmss(l.r)}` : ''}`; }
+    if (t === 'force') return `${r.x}${r.reps ? ` ${r.sets || 1} x ${r.reps}` : ''}${r.kg ? ` à ${nf(r.kg)} kg` : ''}${r.rpe ? ` RPE ${nf(r.rpe)}` : ''}${note}`;
+    return `${r.q ? `${nf(r.q, 0)} ${!r.u || r.u === 'reps' ? '' : UNIT[r.u] + ' '}` : ''}${r.x}${r.kg ? ` à ${nf(r.kg)} kg` : ''}`;
   };
-  const summary = bs => (bs || []).map(b => (b.t === 'wod' ? `${FMT[b.f] || 'WOD'}${b.n ? ` ${b.n} tours` : ''}${b.cap ? ` ${b.cap} min` : ''}${b.score ? ` (score ${b.score})` : ''} : ` : '') + b.rows.map(r => text(b.t, r)).join(', ')).join('. ');
+  const wodName = b => `${(FMT[b.f] || ['WOD'])[0].replace('E2MOM, E3MOM...', b.ev ? `Toutes les ${mmss(b.ev)}` : 'EMOM long')}${b.sch ? ' ' + b.sch : ''}${b.n ? ` ${b.n} tours` : ''}${b.cap ? ` ${b.cap} min` : ''}`;
+  const summary = bs => (bs || []).map(b => (b.t === 'wod' ? `${wodName(b)}${b.rx ? ' ' + b.rx : ''}${b.score ? ` (score ${b.score})` : ''}${b.rows.length ? ' : ' : ''}` : '') + b.rows.map(r => text(b.t, r)).join(', ')).join('. ');
+  const title = bs => (bs || []).map(b => b.t === 'run' ? (b.k === 'piste' && b.rows[0]?.d ? `Piste ${b.rows[0].n || 1} x ${meters(b.rows[0].d)}` : RUN[b.k] || 'Course') : b.t === 'ergo' ? b.rows[0]?.x || 'Ergo' : b.t === 'force' ? 'Force : ' + [...new Set(b.rows.map(r => r.x))].slice(0, 2).join(', ') : wodName(b)).join(' + ').slice(0, 90);
   function calc(root) {
     for (const el of root.querySelectorAll('.blk')) {
-      const w = document.createElement('div'); w.append(el.cloneNode(true)); el.querySelectorAll('select').forEach((s, i) => w.querySelectorAll('select')[i].value = s.value);
-      const b = read(w)[0]; let t = '';
-      if (b?.t === 'run') t = b.rows.map(r => line('run', r)).filter(l => l.d && l.s).map(l => `${meters(Math.round(l.d))} en ${mmss(l.s)}, soit ${mmss(l.p)}/km (${nf(3600 / l.p)} km/h)`).join('. ') + (dist([b]) ? `. Total ${nf(dist([b]) / 1000, 2)} km` : '');
-      if (b?.t === 'force') { const v = sum(b, r => (r.sets || 1) * (r.reps || 0) * (r.kg || 0)), e = {}; b.rows.forEach(r => { if (r.kg && r.reps && r.reps <= 10) e[r.x] = Math.max(e[r.x] || 0, rm(r.kg, r.reps)); }); t = (v ? `Volume ${nf(v, 0)} kg. ` : '') + Object.entries(e).map(([x, k]) => `1RM estimé ${x} : ${nf(k, 0)} kg`).join('. '); }
-      el.querySelector('.calc').textContent = t.replace(/^\. /, '');
+      const b = readOne(el); let t = '';
+      if (b.t === 'run' || b.t === 'ergo') { const L = b.rows.map(r => ({ l: line(b.t, r), r })).filter(o => o.l.d && o.l.s); t = L.map(({ l, r }) => `${meters(Math.round(l.d))} en ${mmss(l.s)}, soit ${b.t === 'run' ? `${mmss(l.p)}/km (${nf(3600 / l.p)} km/h)` : `${mmss(l.p)}/500 m${per(r) === 1000 ? ` (${mmss(l.p * 2)}/1000 m)` : ''}`}`).join('. '); const d = dist([b]); if (d && (L.length > 1 || b.rows.some(r => r.n > 1))) t += `${t ? '. ' : ''}Total ${nf(d / 1000, 2)} km`; }
+      if (b.t === 'force') { const v = b.rows.reduce((a, r) => a + (r.sets || 1) * (r.reps || 0) * (r.kg || 0), 0), e = {}; b.rows.forEach(r => { if (r.kg && r.reps && r.reps <= 10) e[r.x] = Math.max(e[r.x] || 0, rm(r.kg, r.reps)); }); t = [v && `Volume ${nf(v, 0)} kg`, ...Object.entries(e).map(([x, k]) => `1RM estimé ${x} : ${nf(k, 0)} kg`)].filter(Boolean).join('. '); }
+      el.querySelector('.calc').textContent = t;
     }
   }
 
-  // Programme officiel 2027 (athxgames.com/workouts/2027)
-  const W = { lite: { db: [15, 7.5], sb: [30, 20] }, athx: { db: [20, 12.5], sb: [50, 30] }, pro: { db: [22.5, 15], sb: [70, 50] } };
-  function athx({ div = 'athx', sex = 'h', fmt = 'solo' } = {}) {
-    const i = sex === 'f' ? 1 : 0, L = div === 'lite', duo = fmt === 'duo', { db, sb } = W[div];
-    const n = duo ? (L ? 30 : 45) : (L ? 20 : 30), bp = duo && !L ? 60 : n, cal = (duo ? (L ? [40, 30] : [60, 45]) : (L ? [30, 20] : [45, 35]))[i], run = L ? 2400 : 3000, r = (q, x, kg, u = 'reps') => ({ q, u, x, ...(kg && { kg }) });
-    const kd = sex === 'x' ? undefined : db[i], ks = sex === 'x' ? undefined : sb[i];
-    return {
-      run, duo, mixed: sex === 'x' ? `Haltères ${db.map(k => nf(k)).join(' / ')} kg, sandbag ${sb.join(' / ')} kg (homme / femme)` : '',
-      force: [{ t: 'force', rows: [{ x: 'Shoulder to overhead', sets: 1, reps: 1 }, { x: 'Back squat', sets: 1, reps: 2 }, { x: 'Deadlift', sets: 2, reps: 3 }] }],
-      endurance: [{ t: 'run', rows: [{ n: 1, d: run }] }, { t: 'wod', f: 'libre', n: '', cap: 24, score: '', rows: [{ x: 'SkiErg', u: 'm' }] }],
-      metcon: [{ t: 'wod', f: 'fortime', n: '', cap: 25, score: '', rows: [r(cal, 'RowErg', 0, 'cal'), r(n, 'Dumbbell ground to overhead', kd), r(bp, 'Dumbbell bench press', kd), r(n, 'Sandbag squat', ks), r(duo ? 60 : 30, 'Sandbag carry', ks, 'm'), r(n, 'Burpee over soft bench'), r(cal, 'RowErg', 0, 'cal')] }]
-    };
+  // Choix d'un exercice : récents, familles, recherche, nom libre
+  let recent = () => [], done = null;
+  function pick(cb) {
+    done = cb; $('pq').value = ''; list(); $('pick').showModal(); $('pick').scrollTop = 0;
   }
-  const templates = prof => { const a = athx(prof), v = k => prof?.vma && Math.round(3600 / (prof.vma * k)); const p = k => v(k) ? { p: v(k) } : {}; return {
-    'ATHX : simulation complète': [...a.force, ...a.endurance, ...a.metcon], 'ATHX : Force': a.force, 'ATHX : Endurance': a.endurance, 'ATHX : MetCon X': a.metcon,
-    'Course : 10 x 400 m': [{ t: 'run', rows: [{ n: 10, d: 400, r: 60, ...p(1) }] }], 'Course : 5 x 1000 m': [{ t: 'run', rows: [{ n: 5, d: 1000, r: 120, ...p(.92) }] }], 'Course : footing 45 min': [{ t: 'run', rows: [{ n: 1, s: 2700, ...p(.68) }] }],
-    'Force : 5 x 5 squat, press, deadlift': [{ t: 'force', rows: [{ x: 'Back squat', sets: 5, reps: 5 }, { x: 'Strict press', sets: 5, reps: 5 }, { x: 'Deadlift', sets: 3, reps: 5 }] }],
-    'CrossFit : EMOM 12 min': [{ t: 'wod', f: 'emom', n: '', cap: 12, score: '', rows: [{ q: 12, u: 'cal', x: 'RowErg' }, { q: 10, u: 'reps', x: 'Dumbbell ground to overhead' }, { q: 10, u: 'reps', x: 'Burpee over soft bench' }] }] }; };
-  const editor = (bs, prof) => `<div id="blocks"><datalist id="exl">${EX.map(x => `<option value="${x}">`).join('')}</datalist><div class="list">${(bs || []).map(block).join('')}</div><div class="acts"><button type="button" data-b="run">+ Allures</button><button type="button" data-b="force">+ Force</button><button type="button" data-b="wod">+ CrossFit</button><select id="tpl" aria-label="Ajouter un modèle"><option value="">Modèles</option>${Object.keys(templates(prof)).map(k => `<option>${k}</option>`).join('')}</select></div></div>`;
-  function wire(root, prof) {
-    const list = root.querySelector('.list'), put = bs => { list.insertAdjacentHTML('beforeend', bs.map(block).join('')); calc(root); };
-    root.oninput = () => calc(root);
-    root.onclick = e => {
-      const a = e.target.dataset?.b; if (!a) return; const b = e.target.closest('.blk');
-      if (NEW[a]) { put([{ t: a, f: 'fortime', rows: [NEW[a]] }]); list.lastElementChild.querySelector('.rows input').focus(); }
-      else if (a === 'del') b.remove(); else if (a === 'rm') e.target.closest('.brow').remove();
-      else if (a === 'add') { const last = b.dataset.t === 'force' ? (read(b.parentElement).length && [...b.querySelectorAll('.rows .brow')].at(-1)) : null; const R = b.querySelector('.rows'); R.insertAdjacentHTML('beforeend', row(b.dataset.t, NEW[b.dataset.t])); if (last) for (const f of ['x', 'sets', 'reps', 'kg']) R.lastElementChild.querySelector(`[data-f=${f}]`).value = last.querySelector(`[data-f=${f}]`).value; R.lastElementChild.querySelector('input').focus(); }
-      calc(root);
+  function list() {
+    const q = flat($('pq').value.trim()), hit = x => q.split(/\s+/).every(w => flat(x).includes(w)), g = q ? {} : { 'Utilisés récemment': recent().slice(0, 8) };
+    for (const [k, l] of Object.entries(EXOS)) g[k] = l.filter(hit);
+    const all = Object.values(EXOS).flat(), exact = all.some(x => flat(x) === q);
+    $('pl').innerHTML = (q && !exact ? `<button type="button" data-x="${esc($('pq').value.trim())}">Ajouter « ${esc($('pq').value.trim())} »</button>` : '') + Object.entries(g).filter(([, l]) => l.length).map(([k, l]) => `<h3>${k}</h3><div class="chips">${l.map(x => `<button type="button" data-x="${esc(x)}">${esc(x)}</button>`).join('')}</div>`).join('');
+  }
+  function setup(rec) {
+    recent = rec; $('pq').oninput = list; $('pc').onclick = () => $('pick').close();
+    $('pf').onsubmit = e => { e.preventDefault(); $('pl').querySelector('[data-x]')?.click(); };
+    $('pl').onclick = e => { const x = e.target.dataset?.x; if (x) { $('pick').close(); done?.(x); } };
+  }
+  const editor = (bs, bare) => `<div id="blocks"><div class="list">${(bs || []).map(block).join('')}</div>${bare ? '' : '<div class="acts"><button type="button" data-b="run">+ Course</button><button type="button" data-b="wod">+ CrossFit</button><button type="button" data-b="force">+ Force</button><button type="button" data-b="ergo">+ Ergo</button></div>'}</div>`;
+  function wire(root, change = () => {}) {
+    const upd = () => { calc(root); change(); };
+    const choose = w => pick(x => { w.querySelector('[data-f=x]').value = x; const u = w.querySelector('[data-f=u]'); if (u) u.value = exoUnit(x); upd(); w.querySelector(u ? '[data-f=q]' : '[data-f=reps]').focus(); });
+    const push = (b, r) => { const R = b.querySelector('.rows'); R.insertAdjacentHTML('beforeend', row(readOne(b), r)); return R.lastElementChild; };
+    root.oninput = upd;
+    root.onchange = e => {
+      const b = e.target.closest('.blk'); if (!b) return;
+      if (e.target.dataset.h === 'f') { const o = readOne(b); b.querySelector('.prm').innerHTML = params({ ...o, ...DEF[o.f] }); }
+      if ('w' in e.target.dataset && WODS[e.target.value]) { const w = WODS[e.target.value]; b.outerHTML = block({ t: 'wod', score: '', ...w, rows: w.rows.map(([x, q, kg, u]) => ({ x, u: u || exoUnit(x), ...(q && { q }), ...(kg && { kg }) })) }); }
+      upd();
     };
-    root.querySelector('#tpl').onchange = e => { const t = templates(prof)[e.target.value]; e.target.value = ''; if (t) put(t); };
+    root.onclick = e => {
+      if (e.target.matches('.xo')) return choose(e.target.closest('.brow'));
+      const a = e.target.dataset?.b; if (!a) return; const b = e.target.closest('.blk');
+      if (NAME[a]) root.querySelector('.list').insertAdjacentHTML('beforeend', block(fresh(a)));
+      else if (a === 'del') b.remove(); else if (a === 'rm') e.target.closest('.brow').remove();
+      else if (a === 'add') push(b, b.dataset.t === 'ergo' ? { n: 1, x: readOne(b, true).rows.at(-1)?.x || ERGO[0] } : { n: 1 }).querySelector('input').focus();
+      else if (a === 'same') { const { note, ...l } = readOne(b, true).rows.at(-1) || { sets: 1 }; const w = push(b, l); l.x ? w.querySelector('[data-f=kg]').focus() : choose(w); }
+      else if (a === 'addx') { const last = [...b.querySelectorAll('.rows .brow')].at(-1), w = last && !last.querySelector('[data-f=x]').value ? last : push(b, b.dataset.t === 'force' ? { sets: 1 } : { u: 'reps' }); choose(w); }
+      upd();
+    };
     calc(root);
   }
-  return { editor, wire, read, summary, dist, athx, sec, mmss, rm, text, num };
+  return { editor, wire, read, summary, title, dist, time, sec, mmss, rm, num, fresh, setup, RUN, FMT, ERGO };
 })();

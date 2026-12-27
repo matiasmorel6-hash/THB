@@ -9,6 +9,7 @@ const Import = (() => {
     s = norm(s);
     if (/swim|natation|nage/.test(s)) return 'natation';
     if (/cycl|bik|velo|vtt|ride/.test(s)) return 'velo';
+    if (/row|rameur|aviron|ski ?erg|bike ?erg/.test(s)) return 'ergo';
     if (/crossfit|hiit|functional/.test(s)) return 'crossfit';
     if (/strength|muscu|renfo|fitness|training|cardio|gym/.test(s)) return 'muscu';
     if (/walk|hik|marche|rando/.test(s)) return 'marche';
