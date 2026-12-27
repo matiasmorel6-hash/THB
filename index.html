@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Ma semaine d'athlète</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Cours, entraînements, ATHX et devoirs, sans connexion.">
+<meta name="theme-color" content="#b93620">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Ma semaine"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-180.png">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<header>
+  <svg class="lanes" viewBox="0 0 1200 200" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="3" opacity=".42"><path d="M0 40H820a190 190 0 0 1 190 190M0 76H820a154 154 0 0 1 154 154M0 112H820a118 118 0 0 1 118 118M0 148H820a82 82 0 0 1 82 82M0 4H820a226 226 0 0 1 226 226M0-32H820a262 262 0 0 1 262 262"/></g></svg>
+  <div class="top"><h1>Ma semaine d'athlète</h1></div>
+  <nav aria-label="Vues"><a href="#semaine">Semaine</a><a href="#entrainements">Entraînements</a><a href="#athx">ATHX</a><a href="#devoirs">Devoirs</a></nav>
+</header>
+<p id="status" role="status" hidden></p>
+<main>
+<section id="v-semaine">
+  <form id="quick" autocomplete="off"><label for="q">Ajouter en une phrase</label>
+    <div class="qrow"><input id="q" placeholder="lundi mercredi 18h-19h30 footing"><label class="chk"><input type="checkbox" id="qrep"> Chaque semaine</label><button class="pri">Ajouter</button></div>
+    <p id="qprev" aria-live="polite"></p></form>
+  <div class="bar"><div class="wk"><button id="prev" aria-label="Semaine précédente">‹</button><button id="today">Aujourd'hui</button><button id="next" aria-label="Semaine suivante">›</button></div>
+    <h2 id="wtitle"></h2><button id="addev">Nouveau créneau</button><label class="btn" for="icsf">Importer un .ics</label><input class="vh" type="file" id="icsf" accept=".ics"></div>
+  <div id="sum"></div>
+  <div id="strip" role="group" aria-label="Jour affiché"></div>
+  <div id="cal"><div id="heads"></div><div id="grid"></div></div>
+</section>
+<section id="v-entrainements" hidden>
+  <div class="bar"><h2>Cette semaine</h2><button class="pri" id="addwo">Noter une séance</button></div>
+  <div id="stats"></div>
+  <div class="two"><div><div class="bar"><h3 id="ctitle"></h3><select id="metric" aria-label="Mesure du graphique"><option value="h">Heures</option><option value="km">Kilomètres</option><option value="load">Charge</option></select></div><div id="chart"></div></div>
+  <div id="drop"><h3>Importer des séances</h3><p>Dépose ici des fichiers de ta montre (CSV, FIT, ZIP, TCX ou GPX). Les séances déjà présentes sont ignorées.</p><label class="btn" for="garf">Choisir des fichiers</label><input class="vh" type="file" id="garf" multiple accept=".fit,.zip,.tcx,.gpx,.csv">
+    <details><summary>Où trouver ces fichiers ?</summary><p><b>Depuis Garmin, tout l'historique.</b> Sur connect.garmin.com, ouvre Activités puis Toutes les activités. Fais défiler la liste jusqu'à la date voulue, puis clique sur Exporter au format CSV. Les distances doivent être en kilomètres.</p><p><b>Une seule séance.</b> Ouvre l'activité, clique sur la roue dentée, puis sur Exporter l'original.</p></details></div></div>
+  <div class="two even"><div><h2>Mes allures</h2><div id="paces"></div></div><div><h2>Mes records</h2><div id="prs"></div></div></div>
+  <div class="bar"><h2>Carnet</h2><select id="fsport" aria-label="Filtrer par sport"></select></div>
+  <div id="log"></div>
+</section>
+<section id="v-athx" hidden><div id="ax"></div></section>
+<section id="v-devoirs" hidden>
+  <div class="bar"><h2>Devoirs et examens</h2><button class="pri" id="addta">Ajouter</button></div><div id="tasks"></div>
+</section>
+<footer><h2>Mes données</h2><p>Tout est enregistré sur cet appareil, sans internet. Pour passer tes données du PC au téléphone, crée une sauvegarde puis charge-la sur l'autre : la version la plus récente de chaque élément est gardée.</p>
+<div class="acts"><button id="bk">Créer une sauvegarde</button><label class="btn" for="rsf">Charger une sauvegarde</label><input class="vh" type="file" id="rsf" accept=".json,application/json"></div>
+<div id="ins" hidden><button class="pri" id="insb" hidden>Installer l'application</button><p id="inshow"></p></div></footer>
+</main>
+<dialog id="dlg"><form id="form" novalidate></form></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="import.js"></script><script src="blocks.js"></script><script src="app.js"></script>
+</body></html>
