@@ -1,51 +1,67 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8">
-<title>Ma semaine d'athlète</title>
+<html lang="en"><head><meta charset="utf-8">
+<title>Athlete Week</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="Cours, entraînements, poids et devoirs, sans connexion.">
-<meta name="theme-color" content="#b93620">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Ma semaine"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="Classes, training, coach plans and homework, offline.">
+<meta name="theme-color" content="#cb3a1b">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Athlete Week"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-180.png">
 <link rel="stylesheet" href="style.css">
 </head><body>
 <header>
   <svg class="lanes" viewBox="0 0 1200 200" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="3" opacity=".42"><path d="M0 40H820a190 190 0 0 1 190 190M0 76H820a154 154 0 0 1 154 154M0 112H820a118 118 0 0 1 118 118M0 148H820a82 82 0 0 1 82 82M0 4H820a226 226 0 0 1 226 226M0-32H820a262 262 0 0 1 262 262"/></g></svg>
-  <div class="top"><h1>Ma semaine d'athlète</h1></div>
-  <nav aria-label="Vues"><a href="#semaine">Semaine</a><a href="#entrainements">Entraînements</a><a href="#devoirs">Devoirs</a></nav>
+  <div class="top"><span class="brand">Athlete Week</span><button id="toathlete">Switch to athlete</button><nav aria-label="Views"><a href="#schedule"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Schedule</a><a href="#add"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Add</a><a href="#training"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h20M6 7v10M18 7v10M3.5 9.5v5M20.5 9.5v5"/></svg>Training</a><a href="#homework"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l1.5 1.5L8 5M4 13l1.5 1.5L8 12M4 20l1.5 1.5L8 19M12 6h8M12 13h8M12 20h8"/></svg>Homework</a><a href="#coach"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6M16 5a3.5 3.5 0 0 1 0 6.5M18.5 14.5c1.800 1 2.800 2.800 3 5.5"/></svg>Coach</a></nav></div>
+  <div id="hero"></div>
 </header>
 <p id="status" role="status" hidden></p>
 <main>
-<section id="v-semaine">
-  <form id="quick" autocomplete="off"><label for="q">Ajouter en une phrase</label>
-    <div class="qrow"><input id="q" placeholder="lundi mercredi 18h-19h30 footing"><label class="chk"><input type="checkbox" id="qrep"> Chaque semaine</label><button class="pri">Ajouter</button></div>
-    <p id="qprev" aria-live="polite"></p></form>
-  <div class="bar"><div class="wk"><button id="prev" aria-label="Semaine précédente">‹</button><button id="today">Aujourd'hui</button><button id="next" aria-label="Semaine suivante">›</button></div>
-    <h2 id="wtitle"></h2><button class="pri" id="addwo2">Noter une séance</button><button id="addev">Nouveau créneau</button><label class="btn" for="icsf">Importer un .ics</label><input class="vh" type="file" id="icsf" accept=".ics"></div>
-  <div id="sum"></div>
-  <div id="strip" role="group" aria-label="Jour affiché"></div>
+<section id="v-schedule">
+  <div class="bar"><div class="wk"><button id="prev" aria-label="Previous week">‹</button><button id="today">Today</button><button id="next" aria-label="Next week">›</button></div><h2 id="wtitle"></h2></div>
+  <div id="strip" role="group" aria-label="Day shown"></div>
   <div id="cal"><div id="heads"></div><div id="grid"></div></div>
+  <div id="sum"></div>
 </section>
-<section id="v-entrainements" hidden>
-  <div class="bar"><h2>Cette semaine</h2><button class="pri" id="addwo">Noter une séance</button></div>
+<section id="v-add" hidden>
+  <div class="tiles"><button class="tile " data-act="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span><b>Plan a workout</b>For later, step by step</span></button><button class="tile k" data-act="log"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.800 2.800L16 9.5"/></svg><span><b>Log a workout</b>Already done, with results</span></button><button class="tile b" data-act="class"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5c3-1 6-.5 8 1v14c-2-1.5-5-2-8-1zM20 5c-3-1-6-.5-8 1v14c2-1.5 5-2 8-1z"/></svg><span><b>Add a class</b>Or study, recovery, personal</span></button><button class="tile y" data-act="task"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l1.5 1.5L8 5M4 13l1.5 1.5L8 12M4 20l1.5 1.5L8 19M12 6h8M12 13h8M12 20h8"/></svg><span><b>Add homework</b>Or an exam, with its due date</span></button></div>
+  <h2>Add in one line</h2>
+  <form id="quick" autocomplete="off"><label for="q">Day, time and title</label>
+    <div class="qrow"><input id="q" placeholder="mon wed 18:00-19:30 easy run"><label class="chk"><input type="checkbox" id="qrep"> Every week</label><button class="pri">Add</button></div>
+    <p id="qprev" aria-live="polite"></p></form>
+  <h2>Import</h2>
+  <div class="acts"><button data-act="paste">Paste a coach plan</button><label class="btn" for="icsf">School timetable (.ics)</label><input class="vh" type="file" id="icsf" accept=".ics"></div>
+</section>
+<section id="v-training" hidden>
+  <div class="bar"><h2>This week</h2><button class="pri" data-act="log">Log a workout</button></div>
   <div id="stats"></div>
-  <div class="two"><div><div class="bar"><h3 id="ctitle"></h3><select id="metric" aria-label="Mesure du graphique"><option value="h">Heures</option><option value="km">Kilomètres</option><option value="load">Charge</option></select></div><div id="chart"></div></div>
-  <div id="drop"><h3>Importer des séances</h3><p>Dépose ici des fichiers de ta montre (CSV, FIT, ZIP, TCX ou GPX). Les séances déjà présentes sont ignorées.</p><label class="btn" for="garf">Choisir des fichiers</label><input class="vh" type="file" id="garf" multiple accept=".fit,.zip,.tcx,.gpx,.csv">
-    <details><summary>Où trouver ces fichiers ?</summary><p><b>Depuis Garmin, tout l'historique.</b> Sur connect.garmin.com, ouvre Activités puis Toutes les activités. Fais défiler la liste jusqu'à la date voulue, puis clique sur Exporter au format CSV. Les distances doivent être en kilomètres.</p><p><b>Une seule séance.</b> Ouvre l'activité, clique sur la roue dentée, puis sur Exporter l'original.</p></details></div></div>
-  <div class="bar"><h2>Poids</h2><select id="kgr" aria-label="Période de la courbe"><option value="30">30 jours</option><option value="90" selected>3 mois</option><option value="365">1 an</option></select><button id="kgadd">Noter mon poids</button></div>
-  <div id="kgbox"></div><label class="chk"><input type="checkbox" id="kgask" checked> Me le demander chaque matin à l'ouverture</label>
-  <div class="two even sp2"><div><h2>Mes allures</h2><div id="paces"></div></div><div><h2>Mes records</h2><div id="prs"></div></div></div>
-  <div class="bar"><h2>Carnet</h2><select id="fsport" aria-label="Filtrer par sport"></select></div>
+  <div class="two"><div><div class="bar"><h3 id="ctitle"></h3><select id="metric" aria-label="Chart measure"><option value="h">Hours</option><option value="km">Kilometres</option><option value="load">Load</option></select></div><div id="chart"></div></div>
+  <div id="drop"><h3>Import workouts</h3><p>Drop files from your watch here (CSV, FIT, ZIP, TCX or GPX). Workouts already in the app are skipped.</p><label class="btn" for="garf">Choose files</label><input class="vh" type="file" id="garf" multiple accept=".fit,.zip,.tcx,.gpx,.csv">
+    <details><summary>Where do I find these files?</summary><p><b>From Garmin, your whole history.</b> On connect.garmin.com, open Activities, then All Activities. Scroll down to the date you want, then click Export CSV. Distances must be in kilometres.</p><p><b>A single workout.</b> Open the activity, click the gear icon, then Export Original.</p></details></div></div>
+  <div class="bar"><h2>Weight</h2><select id="kgr" aria-label="Chart period"><option value="30">30 days</option><option value="90" selected>3 months</option><option value="365">1 year</option></select><button id="kgadd">Log my weight</button></div>
+  <div id="kgbox"></div><label class="chk"><input type="checkbox" id="kgask" checked> Ask me every morning when I open the app</label>
+  <div class="two even sp2"><div><h2>My paces</h2><div id="paces"></div></div><div><h2>My records</h2><div id="prs"></div></div></div>
+  <div class="bar"><h2>Training log</h2><select id="fsport" aria-label="Filter by sport"></select></div>
   <div id="log"></div>
 </section>
-<section id="v-devoirs" hidden>
-  <div class="bar"><h2>Devoirs et examens</h2><button class="pri" id="addta">Ajouter</button></div><div id="tasks"></div>
+<section id="v-homework" hidden>
+  <div class="bar"><h2>To do</h2><button class="pri" data-act="task">Add</button></div><div id="tasks"></div>
 </section>
-<footer><h2>Mes données</h2><p>Tout est enregistré sur cet appareil, sans internet. Pour passer tes données du PC au téléphone, crée une sauvegarde puis charge-la sur l'autre : la version la plus récente de chaque élément est gardée.</p>
-<div class="acts"><button id="bk">Créer une sauvegarde</button><label class="btn" for="rsf">Charger une sauvegarde</label><input class="vh" type="file" id="rsf" accept=".json,application/json"></div>
-<div id="ins" hidden><button class="pri" id="insb" hidden>Installer l'application</button><p id="inshow"></p></div></footer>
+<section id="v-coach" hidden><div class="cbox">
+  <div><h2>Send my week</h2><p>Your coach gets a plain text summary, nothing to install.</p><div class="bar"><select id="repw" aria-label="Week to send"><option value="this">This week</option><option value="last">Last week</option></select><label class="chk"><input type="checkbox" id="repkg"> Include my weight</label></div><div class="msg" id="reptext"></div><div id="repsend"></div></div>
+  <div><h2>Get a plan</h2><p>Open the link your coach sends you, or paste the message here. The workouts land in your schedule.</p><button class="pri" data-act="paste">Paste a plan</button>
+  <h2 class="sub">Invite my coach</h2><p>This link opens the app in coach mode. Your data stays on your device.</p><button id="invite">Send the coach link</button>
+  <h2 class="sub">Coach mode</h2><p>For the person who writes the workouts. You can switch back at any time.</p><button id="tocoach">Switch to coach mode</button></div>
+</div></section>
+<section id="v-plan" hidden>
+  <div class="bar"><div class="wk"><button id="cprev" aria-label="Previous week">‹</button><button id="cnext" aria-label="Next week">›</button></div><h2 id="cwk"></h2><button id="ccopy" hidden>Copy last week</button><label class="f">Your name <input id="cname" maxlength="40" placeholder="Coach Sam"></label></div>
+  <div id="cdays"></div>
+  <div id="cfoot" class="acts"><button class="pri" id="csend">Send plan</button></div>
+</section>
+<footer><h2>My data</h2><p>Everything is stored on this device and works offline. To move your data between computer and phone, create a backup on one and load it on the other: the newest version of each item is kept.</p>
+<div class="acts"><button id="bk">Create a backup</button><label class="btn" for="rsf">Load a backup</label><input class="vh" type="file" id="rsf" accept=".json,application/json"></div>
+<div id="ins" hidden><button class="pri" id="insb" hidden>Install the app</button><p id="inshow"></p></div></footer>
 </main>
 <dialog id="dlg"><form id="form" novalidate></form></dialog>
-<dialog id="pick" aria-label="Choisir un exercice"><form id="pf"><div class="ph"><input id="pq" type="search" placeholder="Chercher ou écrire un exercice" aria-label="Chercher un exercice" autocomplete="off"><button type="button" id="pc">Fermer</button></div></form><div id="pl"></div></dialog>
+<dialog id="pick" aria-label="Pick an exercise"><form id="pf"><div class="ph"><input id="pq" type="search" placeholder="Search or type an exercise" aria-label="Search an exercise" autocomplete="off"><button type="button" id="pc">Close</button></div></form><div id="pl"></div></dialog>
 <div id="toast" role="status" hidden></div>
 <script src="import.js"></script><script src="exos.js"></script><script src="blocks.js"></script><script src="app.js"></script>
 </body></html>

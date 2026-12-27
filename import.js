@@ -136,7 +136,7 @@ const Import = (() => {
       }
       const a = when(f.DTSTART || ''), z = when(f.DTEND || ''); if (!a || a.day || f.STATUS === 'CANCELLED') continue;
       const s = at(a.d), e = z ? s.start + Math.round((z.d - a.d) / 6e4) : s.start + 60;
-      const base = { ...s, end: Math.min(1440, Math.max(s.start + 15, e)), title: un(f.SUMMARY || 'Cours'), place: un(f.LOCATION || ''), rep: 0, skip };
+      const base = { ...s, end: Math.min(1440, Math.max(s.start + 15, e)), title: un(f.SUMMARY || 'Class'), place: un(f.LOCATION || ''), rep: 0, skip };
       const r = Object.fromEntries((f.RRULE || '').split(';').map(x => x.split('=')));
       const uid = (f.UID || base.title) + s.date + s.start;
       if (r.FREQ === 'WEEKLY' && (r.INTERVAL || 1) <= 2) {
